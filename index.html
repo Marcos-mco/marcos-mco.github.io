@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Senova Suite — Redirecionando...</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #1A3A5C;
+    font-family: -apple-system, sans-serif;
+  }
+  .box {
+    text-align: center;
+    color: #fff;
+  }
+  .logo {
+    width: 54px; height: 54px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #C9A84C, #A8852E);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 700; color: #1A3A5C;
+    margin: 0 auto 20px;
+    box-shadow: 0 4px 20px rgba(201,168,76,0.4);
+  }
+  .title {
+    font-size: 22px; font-weight: 600;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+  .sub {
+    font-size: 13px;
+    color: rgba(255,255,255,0.45);
+    margin-bottom: 28px;
+  }
+  .spinner {
+    width: 28px; height: 28px;
+    border: 3px solid rgba(201,168,76,0.25);
+    border-top-color: #C9A84C;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .msg {
+    font-size: 12px;
+    color: rgba(255,255,255,0.35);
+    margin-top: 16px;
+  }
+  .error {
+    background: rgba(192,40,30,0.15);
+    border: 1px solid rgba(192,40,30,0.3);
+    border-radius: 10px;
+    padding: 14px 20px;
+    font-size: 13px;
+    color: #ff9a94;
+    margin-top: 20px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="logo">S</div>
+  <div class="title">SENOVA</div>
+  <div class="sub">Recolocação Executiva</div>
+  <div class="spinner" id="spinner"></div>
+  <div class="msg" id="msg">Autenticando...</div>
+  <div class="error" id="error"></div>
+</div>
+
+<script>
+(function() {
+  const TARGET = 'https://marcos-mco.github.io/senova/';
+  const params = new URLSearchParams(window.location.search);
+
+  // ── Cenário 1: callback OAuth bem-sucedido
+  if (params.get('auth') === 'ok') {
+    const token     = params.get('ms_token');
+    const expires   = params.get('ms_expires');
+
+    if (token) {
+      try {
+        localStorage.setItem('senova_ms_token',   token);
+        localStorage.setItem('senova_ms_expires',  expires || '');
+        localStorage.setItem('senova_oauth_ts',    Date.now().toString());
+        document.getElementById('msg').textContent = 'Login Microsoft confirmado. Abrindo Senova Suite…';
+      } catch(e) {
+        // localStorage bloqueado — passa token via hash para o Senova processar
+        document.getElementById('msg').textContent = 'Redirecionando…';
+      }
+    }
+    setTimeout(() => { window.location.replace(TARGET + '?auth=ok'); }, 800);
+    return;
+  }
+
+  // ── Cenário 2: erro OAuth
+  if (params.get('auth') === 'error' || params.get('error')) {
+    const desc = params.get('error_description') || params.get('error') || 'Erro desconhecido';
+    document.getElementById('spinner').style.display = 'none';
+    document.getElementById('msg').textContent = 'Falha na autenticação';
+    const errEl = document.getElementById('error');
+    errEl.style.display = 'block';
+    errEl.textContent = decodeURIComponent(desc).replace(/\+/g,' ');
+    setTimeout(() => { window.location.replace(TARGET); }, 4000);
+    return;
+  }
+
+  // ── Cenário 3: acesso direto à raiz — redireciona para o Senova
+  document.getElementById('msg').textContent = 'Redirecionando para o Senova Suite…';
+  setTimeout(() => { window.location.replace(TARGET); }, 600);
+})();
+</script>
+</body>
+</html>
